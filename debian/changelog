@@ -6,6 +6,8 @@ python-eventdispatch (0.4.0) trixie; urgency=medium
   recordings field and the recording protocol are unchanged.
   Docstrings and docs describe the recording surface in neutral
   terms.
+  Design notes training_cswait / training_cswait_arch are removed
+  from the docs.
 
  -- Charlie Yan <cyanatg@gmail.com>  Sun, 29 Nov 2026 01:55:00 +0000
 

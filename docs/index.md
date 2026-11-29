@@ -29,7 +29,6 @@
     1. **[RecordingEvent](classes.md#recordingevent)**, the Event base class that opts in to recording: a sibling of SimEvent, it runs on either clock
     2. **[SimClockRecordingDispatch](classes.md#simclockrecordingdispatch)**, SimClockCSBQCVED plus the recordings field and guarded clock settling
     3. **[WallClockRecordingDispatch](classes.md#wallclockrecordingdispatch)**, CSBQCVED plus the recordings field: recording events run in real time on their own threads
-    4. Design notes: **[Training with CSWaits](training_cswait.md)** — decision points, the recordings field, and CSWaits as tools the policy crafts itself; **[Training CSWaits: the architecture](training_cswait_arch.md)** — what learns, and how, split by credit horizon
 
 Example programs, runnable after installing:
 
