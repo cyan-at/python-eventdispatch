@@ -1,23 +1,16 @@
 # <a href="https://github.com/cyan-at/python-eventdispatch" target="_blank">python-eventdispatch</a>
 Event Dispatch: discrete time synchronization, Markov control
 
+## Install
+
+1. **Package:** [`eventdispatch` on PyPI](https://pypi.org/project/eventdispatch/) (Python 3.9+).
+2. **Install:** `pip install eventdispatch` (in a virtualenv: `python3 -m venv .venv && . .venv/bin/activate` first).
+3. **Use:** `from eventdispatch.core import Event, Blackboard` and `from eventdispatch.composite_semaphore import CSBQCVED`.
+4. **Other languages:** [ROS 2](https://github.com/cyan-at/ros2_eventdispatch) · [Go](https://github.com/cyan-at/go-eventdispatch) · [Kotlin](https://github.com/cyan-at/kotlin-eventdispatch) · [TypeScript](https://github.com/cyan-at/typescript-eventdispatch); all follow the [spec](https://github.com/cyan-at/eventdispatch-spec).
+
 ## Documentation
 
 The latest documentation on <a href="https://python-eventdispatch.readthedocs.io/en/latest/" target="_blank">readthedocs</a>
-
-## ~~python3: apt installation~~
-```
-sudo add-apt-repository ppa:cyanatlaunchpad/python3-eventdispatch-ppa
-sudo apt update
-sudo apt install python3-eventdispatch
-```
-
-## python3: <a href="https://pypi.org/project/eventdispatch/" target="_blank">pip</a> installation
-```
-virtualenv try-eventdispatch
-. try-eventdispatch/bin/activate
-pip install eventdispatch
-```
 
 ## Issues/Contributing
 
