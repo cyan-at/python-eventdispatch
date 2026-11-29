@@ -424,6 +424,9 @@ class SlowForThread:
     def release(self):
         self._lock.release()
 
+    def locked(self):
+        return self._lock.locked()   # threading.Condition uses it (3.14)
+
     def __enter__(self):
         self.acquire()
         return self
