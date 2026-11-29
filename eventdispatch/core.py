@@ -25,15 +25,12 @@ def call_when_switch_turned_on(obj, switch, switch_lock):
     '''
     def decorator(func):  # func should return void
         def wrapper(*args, **kwargs):
-            lock_obj = getattr(obj, switch_lock)
-            lock_obj.acquire()  # optionally, non-blocking acquire
-            switch_state = getattr(obj, switch)
-            if (not switch_state):  # tells you lock state @ this call, it may be released immediately after
-                lock_obj.release() # 2019-01-09 SUPER #IMPORTANT
-                raise Exception("call_when_switch_turned_on: off, doing nothing")
-            res = func(*args, **kwargs)
-            lock_obj.release()
-            return res
+            # `with` releases the lock however the call ends: switch
+            # off, a normal return, or an exception from func
+            with getattr(obj, switch_lock):
+                if not getattr(obj, switch):
+                    raise Exception("call_when_switch_turned_on: off, doing nothing")
+                return func(*args, **kwargs)
         return wrapper
     return decorator
 
@@ -131,7 +128,7 @@ class EventThread(threading.Thread):
         self._stop_event.set()
 
     def stopped(self):
-        return self._stop_event.isSet()
+        return self._stop_event.is_set()
 
     def run(self):
         # print "starting up stoppable thread"

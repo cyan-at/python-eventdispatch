@@ -207,6 +207,12 @@ class TimerWait(CommonEvent):
     enqueues the pending events (a timed CSRelease). An actor can
     set the blackboard status to TIMERWAIT_BAILED to make the
     finish a noop instead.
+
+    The entry lives at blackboard["<key>_timer"]. Each TimerWait
+    keeps a reference to its own entry: if a second TimerWait on the
+    same key replaces it, the first still reads its own status and
+    never removes the second's entry. An actor bailing
+    "<key>_timer" bails the most recent TimerWait on that key.
     '''
     debug_color = bcolors.CYAN
 
@@ -227,18 +233,19 @@ class TimerWait(CommonEvent):
 
         self.right_k = args[1] # csrelease key to release
         self.k = "{}_timer".format(self.right_k)
-        self.blackboard[self.k] = {
+        self.entry = {
             'timer' : threading.Event(),
             'status' : TIMERWAIT_TIMEOUT # this is default
         }
+        self.blackboard[self.k] = self.entry
 
         self.log("TimerWait sleeping for {} to CSRelease {}".format(
             args[0], args[1]))
 
-        self.blackboard[self.k]['timer'].wait(args[0])
+        self.entry['timer'].wait(args[0])
 
     def finish(self, event_dispatch, *args, **kwargs):
-        if self.blackboard[self.k]['status'] == TIMERWAIT_TIMEOUT:
+        if self.entry['status'] == TIMERWAIT_TIMEOUT:
             pending = self.get_pending(args)
             self.internal_log(
                 "TimerWait unblocking {}".format(
@@ -251,10 +258,12 @@ class TimerWait(CommonEvent):
             self.blackboard[event_dispatch.cv_name].notify(1)
             self.blackboard[event_dispatch.cv_name].release()
 
-        elif self.blackboard[self.k]['status'] == TIMERWAIT_BAILED:
+        elif self.entry['status'] == TIMERWAIT_BAILED:
             self.log("TimerWait bailed! noop")
 
-        self.blackboard.pop(self.k)
+        # remove the entry only if it is still this TimerWait's
+        if self.blackboard.get(self.k) is self.entry:
+            self.blackboard.pop(self.k, None)
 
 class BlackboardQueueCVED(EventDispatch):
     '''
@@ -386,12 +395,17 @@ class BlackboardQueueCVED(EventDispatch):
     def drain(self, blackboard):
         '''take every queued item, in order, and dispatch it;
         failed items are logged and skipped'''
-        while len(blackboard[self.queue_name]) > 0: # buffer and [drain]
-            serialized_class_args = blackboard[self.queue_name].pop(0)
-
-            if not self.do_dispatch(blackboard, serialized_class_args):
-                self.internal_log(self.name + " failed dispatching something: {}".format(
-                    serialized_class_args))
+        # take the queue a batch at a time and clear it in place
+        # (pop(0) per item shifts the whole list: n^2 for n items);
+        # loop in case dispatching an item appended more
+        queue = blackboard[self.queue_name]
+        while len(queue) > 0: # buffer and [drain]
+            batch = list(queue)
+            del queue[:]
+            for serialized_class_args in batch:
+                if not self.do_dispatch(blackboard, serialized_class_args):
+                    self.internal_log(self.name + " failed dispatching something: {}".format(
+                        serialized_class_args))
 
     def after_drain(self, blackboard, gate_open):
         '''

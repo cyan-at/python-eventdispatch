@@ -26,6 +26,12 @@ python-eventdispatch (0.3.2) trixie; urgency=medium
   longer kills the sim driver or skips the id release.
   Fix: SimClockCSBQCVED.cancel of an id that is not pending is a
   no-op; it used to cancel the next event to reuse the id.
+  Fix: two TimerWaits on the same key no longer clobber each other;
+  each reads its own entry and removes it only if it is still its own.
+  Fix: the dispatch switch guard releases its lock when the guarded
+  call raises. EventThread.stopped uses is_set() (isSet is deprecated).
+  The drain takes the queue a batch at a time instead of pop(0) per
+  item (n^2).
 
  -- Charlie Yan <cyanatg@gmail.com>  Sun, 29 Nov 2026 02:40:00 +0000
 

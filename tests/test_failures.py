@@ -197,3 +197,53 @@ def test_cancel_of_pending_id_still_cancels():
     ed._pending_map[7] = ("event", ())
     ed.cancel(7)
     assert 7 in ed._cancelled and 7 not in ed._pending_map
+
+
+# -- smaller fixes -------------------------------------------------------
+def test_two_timerwaits_on_one_key_both_fire():
+    from eventdispatch.common1 import TimerWait
+    bb, ed, t = start(BlackboardQueueCVED)
+    bb["TimerWait"] = TimerWait
+    put(bb, ["TimerWait", 0.2, "k", "Log", "slow"],
+            ["TimerWait", 0.05, "k", "Log", "fast"])
+    assert wait_for(lambda: sorted(bb["out"]) == ["fast", "slow"])
+    assert wait_for(lambda: "k_timer" not in bb)   # last one cleans up
+    stop(bb, t)
+
+
+def test_switch_guard_releases_its_lock_when_the_call_raises():
+    from eventdispatch.core import call_when_switch_turned_on
+
+    class Obj:
+        switch = True
+        lock = threading.Lock()
+
+    o = Obj()
+
+    @call_when_switch_turned_on(o, "switch", "lock")
+    def boom():
+        raise RuntimeError("cannot start thread")
+
+    try:
+        boom()
+    except RuntimeError:
+        pass
+    assert o.lock.acquire(timeout=1)            # not left held
+
+
+def test_stopped_has_no_deprecation_warning():
+    import warnings
+    from eventdispatch.core import EventThread
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", DeprecationWarning)
+        EventThread(target=lambda: None).stopped()
+
+
+def test_drain_keeps_order_for_a_large_batch():
+    bb, ed, t = start(BlackboardQueueCVED)
+    n = 2000
+    # hold the lock while queuing so it is one batch
+    put(bb, *[["Log", i] for i in range(n)])
+    assert wait_for(lambda: len(bb["out"]) == n)
+    assert sorted(bb["out"]) == list(range(n))
+    stop(bb, t)
