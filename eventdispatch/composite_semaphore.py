@@ -20,7 +20,10 @@ class CompositeSemaphore(object):
 
     right: any number of acquirers, each with its own semaphore;
     before releasing it, the releaser writes the outcome into
-    the acquirer's mutable_shared (the status).
+    the acquirer's mutable_shared (the status). A completed round
+    releases exactly the rights waiting when it completes and
+    forgets them: a right that acquires after waits for the next
+    round, and the same identifier may acquire again then.
     '''
     # not really colloidal
     def __init__(self, initial_keys):
@@ -121,11 +124,17 @@ class CompositeSemaphore(object):
                         # signal acquire(s)!
                         # consider counters tuple[1]
                         status = identifier if identifier is not None else 1
-                        for s in self.semaphores.values():
-                            s[0]["status"] = status
-                            # or just look at cs.mutable_hb?
-                            s[1].release()
-                        # do not pop semaphores
+                        # take this round's rights by swapping in an
+                        # empty dict: O(1), no copy. A right that
+                        # acquires before the swap is released by this
+                        # round; one that acquires after waits for the
+                        # next. Nothing else touches `rights`, so it is
+                        # safe to iterate while acquire() goes on.
+                        with self.right_lock:
+                            rights, self.semaphores = self.semaphores, {}
+                        for mutable_shared, sem in rights.values():
+                            mutable_shared["status"] = status
+                            sem.release()
                         self.semaphore_lock.release()
 
                         # 'reset' the semaphore bookkeeping
@@ -630,10 +639,13 @@ class CSBQCVED(BlackboardQueueCVED):
                         continue
 
                 self.internal_log("k {}, v {}".format(k, v))
-                for s in v.semaphores.values():
-                    s[0]["status"] = -1
-                    # or just look at cs.mutable_hb?
-                    s[1].release()
+                # swap the waiting rights out (O(1)); a CS registered
+                # under several lefts is swapped once, released once
+                with v.right_lock:
+                    rights, v.semaphores = v.semaphores, {}
+                for mutable_shared, sem in rights.values():
+                    mutable_shared["status"] = -1
+                    sem.release()
 
 def main():
     '''standalone produce / consume demo of CompositeSemaphore'''

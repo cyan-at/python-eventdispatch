@@ -247,3 +247,59 @@ def test_drain_keeps_order_for_a_large_batch():
     assert wait_for(lambda: len(bb["out"]) == n)
     assert sorted(bb["out"]) == list(range(n))
     stop(bb, t)
+
+
+# -- composite semaphore: rights are swapped out when a round completes --
+def test_round_completes_while_rights_acquire():
+    """40 rights acquire while a round completes, 200 trials: the
+    release never iterates a dict that acquire() is changing."""
+    from eventdispatch.composite_semaphore import CompositeSemaphore
+    errors = []
+    hook = threading.excepthook
+    threading.excepthook = lambda a: errors.append(repr(a.exc_value))
+    try:
+        for _ in range(200):
+            cs = CompositeSemaphore(["a"])
+            go = threading.Event()
+
+            def acq(i, cs=cs, go=go):
+                go.wait()
+                cs.acquire("r%d" % i, {"status": 0})
+
+            def rel(cs=cs, go=go):
+                go.wait()
+                for _ in range(200):
+                    cs.release("a")
+
+            threads = [threading.Thread(target=acq, args=(i,), daemon=True)
+                       for i in range(40)]
+            threads.append(threading.Thread(target=rel, daemon=True))
+            for th in threads:
+                th.start()
+            go.set()
+            threads[-1].join(2)
+            # rights that acquired after the last round still wait:
+            # keep releasing until every acquirer has returned
+            deadline = time.monotonic() + 5
+            while any(th.is_alive() for th in threads[:-1]):
+                assert time.monotonic() < deadline, "acquirers stuck"
+                cs.release("a")
+                time.sleep(0.001)
+            assert not errors, errors[0]
+    finally:
+        threading.excepthook = hook
+
+
+def test_released_right_may_acquire_again():
+    from eventdispatch.composite_semaphore import CompositeSemaphore
+    cs = CompositeSemaphore(["a"])
+    for status in ("first", "second"):
+        shared = {"status": 0}
+        th = threading.Thread(target=cs.acquire, args=("r1", shared),
+                              daemon=True)
+        th.start()
+        assert wait_for(lambda: "r1" in cs.semaphores)
+        cs.release("a", status)
+        th.join(2)
+        assert not th.is_alive() and shared["status"] == status
+    assert cs.semaphores == {}           # released rights are forgotten

@@ -32,6 +32,11 @@ python-eventdispatch (0.3.2) trixie; urgency=medium
   call raises. EventThread.stopped uses is_set() (isSet is deprecated).
   The drain takes the queue a batch at a time instead of pop(0) per
   item (n^2).
+  Fix: a completing CompositeSemaphore round swaps its rights out in
+  O(1) instead of iterating the dict acquire() inserts into (a race
+  that raised mid-release and wedged the semaphore). Released rights
+  are forgotten: rounds no longer re-release past rights, and an
+  identifier may acquire again after it is released.
 
  -- Charlie Yan <cyanatg@gmail.com>  Sun, 29 Nov 2026 02:40:00 +0000
 
