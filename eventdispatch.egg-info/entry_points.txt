@@ -1,0 +1,5 @@
+[console_scripts]
+eventdispatch_cs_main = eventdispatch.composite_semaphore:main
+eventdispatch_example_core = eventdispatch.example_core:main
+eventdispatch_example_cs = eventdispatch.example_cs:main
+eventdispatch_example_sim_mujoco = eventdispatch.example_sim_mujoco:main

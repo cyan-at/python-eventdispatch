@@ -1,3 +1,62 @@
+python-eventdispatch (0.3.2) trixie; urgency=medium
+
+  Fix: a CSWait rejected for overlapping a live CSWait no longer
+  blocks the drain. CSBQCVED.prior_cb counted rejected waits among
+  the identifiers it waits for; when a batch held an accepted and a
+  rejected CSWait, the drain blocked forever.
+  Fix: CSWait and CSBQCVED hold both cs_registry_l and cs_cv_l when
+  they check and update the CS registry ("with a and b" held only b).
+  SimClockCSBQCVED reads cs_set under cs_cv_l.
+  CSWaits never overlap: the CS gate also rejects a CSWait whose
+  lefts overlap an earlier CSWait's in the same batch. Overlap
+  checks are one hash lookup per left (no registry copy), and both
+  CS locks are taken once per batch.
+  Fix: an empty queue item on a CS dispatch is skipped instead of
+  raising inside the drain.
+  Fix: BlackboardQueueCVED.run released the queue lock on neither
+  the shutdown break nor an exception in a hook; any later enqueue
+  blocked forever. The lock is now held with `with`.
+  Refactor: one run() for every queue dispatch, with hooks idle(),
+  drain() and after_drain(); prior_cb may return False to close the
+  CS gate for a cycle. SimClockCSBQCVED overrides the hooks instead
+  of rewriting run().
+  Fix: a failed dispatch still releases its event (it left the thread
+  registry and its id never; finish is still skipped). A failing
+  finish, or run_outcome on either recording clock, is logged and no
+  longer kills the sim driver or skips the id release.
+  Fix: SimClockCSBQCVED.cancel of an id that is not pending is a
+  no-op; it used to cancel the next event to reuse the id.
+  Fix: two TimerWaits on the same key no longer clobber each other;
+  each reads its own entry and removes it only if it is still its own.
+  Fix: the dispatch switch guard releases its lock when the guarded
+  call raises. EventThread.stopped uses is_set() (isSet is deprecated).
+  The drain takes the queue a batch at a time instead of pop(0) per
+  item (n^2).
+  Fix: a completing CompositeSemaphore round swaps its rights out in
+  O(1) instead of iterating the dict acquire() inserts into (a race
+  that raised mid-release and wedged the semaphore). Released rights
+  are forgotten: rounds no longer re-release past rights, and an
+  identifier may acquire again after it is released.
+  Fix: SimClockCSBQCVED.cancel is safe from any thread. A _sched_lock
+  makes scheduling, the driver's take of the next completion, and
+  cancel atomic; a cancel between the driver's heap pop and map pop
+  used to raise KeyError and kill the driver. The recording sim no
+  longer writes a PREEMPTED record for an event that then fires.
+  Fix: the CS gate opens only once each CSWait is waiting on its
+  semaphore (CompositeSemaphore.acquire(on_registered=...)); it used
+  to open on registration, and a CSRelease in the same batch could
+  complete the round before the CSWait acquired. The gate counts
+  pending CSWaits (volatile cs_pending) instead of reading cs_set,
+  which cleanup empties: a CSWait that finished before the gate
+  looked no longer blocks it forever.
+  Fix: a CompositeSemaphore counts the CSWaits using it; only the last
+  one's cleanup removes the registration, so a CSWait that joined
+  after a round fired stays reachable.
+  Fix: CompositeSemaphore.acquire blocks on its own semaphore instead
+  of looking it up again (a completing round may have swapped it out).
+
+ -- Charlie Yan <cyanatg@gmail.com>  Sun, 29 Nov 2026 02:40:00 +0000
+
 python-eventdispatch (0.3.1) trixie; urgency=medium
 
   Breaking: the learning module is renamed recording.
