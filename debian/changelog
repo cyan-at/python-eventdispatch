@@ -1,4 +1,4 @@
-python-eventdispatch (0.4.0) trixie; urgency=medium
+python-eventdispatch (0.3.1) trixie; urgency=medium
 
   Breaking: the learning module is renamed recording.
   eventdispatch.learning is now eventdispatch.recording (no alias);
