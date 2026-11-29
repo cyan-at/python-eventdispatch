@@ -13,6 +13,13 @@ python-eventdispatch (0.3.2) trixie; urgency=medium
   CS locks are taken once per batch.
   Fix: an empty queue item on a CS dispatch is skipped instead of
   raising inside the drain.
+  Fix: BlackboardQueueCVED.run released the queue lock on neither
+  the shutdown break nor an exception in a hook; any later enqueue
+  blocked forever. The lock is now held with `with`.
+  Refactor: one run() for every queue dispatch, with hooks idle(),
+  drain() and after_drain(); prior_cb may return False to close the
+  CS gate for a cycle. SimClockCSBQCVED overrides the hooks instead
+  of rewriting run().
 
  -- Charlie Yan <cyanatg@gmail.com>  Sun, 29 Nov 2026 02:40:00 +0000
 

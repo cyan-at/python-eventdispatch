@@ -270,67 +270,22 @@ class SimClockCSBQCVED(CSBQCVED):
                 super().do_dispatch(blackboard, release)
         return True
 
-    # -- the advance driver (replaces BlackboardQueueCVED.run) --------
-    def run(self, blackboard,
-        prefix,
-        empty_cv_name = None,
-        debug_color = None):
-        assert(blackboard is not None)
+    # -- the advance driver: hooks on BlackboardQueueCVED.run --------
+    def idle(self, blackboard):
+        """Park only at true idle: nothing queued, and nothing
+        scheduled -- scheduled completions are work, and only this
+        driver fires them."""
+        return (len(blackboard[self.queue_name]) == 0 and
+                len(self._pending_map) == 0)
 
-        if (debug_color is not None):
-            wrap_instance_method(self, 'log',
-                wrap_with_prints(debug_color, bcolors.ENDC))
-            wrap_instance_method(self, 'internal_log',
-                wrap_with_prints(debug_color, bcolors.ENDC))
-
-        while(blackboard[self.hb_key]):
-            blackboard[self.mutex_name].acquire()
-            # park only at true idle: nothing queued, nothing in flight
-            while blackboard[self.hb_key] and (
-                len(blackboard[self.queue_name]) == 0) and (
-                len(self._pending_map) == 0):
-                blackboard[self.cv_name].wait()
-
-            if len(blackboard[self.queue_name]) == 0 and (
-                len(self._pending_map) == 0):
-                # woken with no work: shutdown
-                blackboard[self.mutex_name].release()
-                break
-
-            ##### drain cycle: prior_cb gates; False breaks it #####
-            gate_open = self.prior_cb(blackboard)
-
-            if gate_open:
-                while len(blackboard[self.queue_name]) > 0:
-                    serialized_class_args = blackboard[self.queue_name].pop(0)
-
-                    if not self.do_dispatch(blackboard, serialized_class_args):
-                        self.internal_log(self.name + " failed dispatching something: {}".format(
-                            serialized_class_args))
-                        continue
-
-                self.post_cb(blackboard)
-            ############################################################
-
-            blackboard[self.mutex_name].release()
-
-            # fire one completion; its finish() may enqueue successors,
-            # which the next cycle quotes at the new now
-            if len(self._pending_map) > 0:
-                self.advance_one()
-            elif not gate_open:
-                # gated, nothing in flight: park on cs_cv until a
-                # registration notifies it (the timeout backstops
-                # shutdown, which signals the queue cv instead)
-                with blackboard["volatile"]["cs_cv_l"]:
-                    blackboard["volatile"]["cs_cv"].wait(0.1)
-
-            if empty_cv_name is not None:
-                if len(blackboard[self.queue_name]) == 0 and\
-                    empty_cv_name in blackboard:
-                    self.internal_log("SimClockCSBQCVED: notifying " + empty_cv_name)
-                    blackboard[empty_cv_name].acquire()
-                    blackboard[empty_cv_name].notify_all()
-                    blackboard[empty_cv_name].release()
-
-        self.internal_log(self.name + " shutdown")
+    def after_drain(self, blackboard, gate_open):
+        """Fire one completion per cycle (outside the queue lock);
+        its finish() may enqueue successors, which the next cycle
+        quotes at the new now. Gated with nothing scheduled: park
+        on cs_cv until a registration notifies it (the timeout
+        backstops shutdown, which signals the queue cv instead)."""
+        if len(self._pending_map) > 0:
+            self.advance_one()
+        elif not gate_open:
+            with blackboard["volatile"]["cs_cv_l"]:
+                blackboard["volatile"]["cs_cv"].wait(0.1)
