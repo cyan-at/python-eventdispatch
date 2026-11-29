@@ -1,3 +1,16 @@
+python-eventdispatch (0.3.1) trixie; urgency=medium
+
+  Breaking: the learning module is renamed recording.
+  eventdispatch.learning is now eventdispatch.recording (no alias);
+  example_learning is now example_recording. Class names, the
+  recordings field and the recording protocol are unchanged.
+  Docstrings and docs describe the recording surface in neutral
+  terms.
+  Design notes training_cswait / training_cswait_arch are removed
+  from the docs.
+
+ -- Charlie Yan <cyanatg@gmail.com>  Sun, 29 Nov 2026 01:55:00 +0000
+
 python-eventdispatch (0.3.0) trixie; urgency=medium
 
   Breaking: the learning surface is rebuilt on recording.
