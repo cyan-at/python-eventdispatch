@@ -6,7 +6,7 @@ Event Dispatch: discrete time synchronization, Markov control
 1. **Package:** [`eventdispatch` on PyPI](https://pypi.org/project/eventdispatch/) (Python 3.9+).
 2. **Install:** `pip install eventdispatch` (in a virtualenv: `python3 -m venv .venv && . .venv/bin/activate` first).
 3. **Use:** `from eventdispatch.core import Event, Blackboard` and `from eventdispatch.composite_semaphore import CSBQCVED`.
-4. **Other languages:** [ROS 2](https://github.com/cyan-at/ros2_eventdispatch) · [Go](https://github.com/cyan-at/go-eventdispatch) · [Kotlin](https://github.com/cyan-at/kotlin-eventdispatch) · [TypeScript](https://github.com/cyan-at/typescript-eventdispatch); all follow the [spec](https://github.com/cyan-at/eventdispatch-spec).
+4. **Other languages:** [ROS 2](https://github.com/cyan-at/ros2_eventdispatch) · [Go](https://github.com/cyan-at/go-eventdispatch) · [Kotlin](https://github.com/cyan-at/kotlin-eventdispatch) · [TypeScript](https://github.com/cyan-at/typescript-eventdispatch); all follow the [spec](https://github.com/pontlabsai/eventdispatch-spec).
 
 ## Documentation
 
