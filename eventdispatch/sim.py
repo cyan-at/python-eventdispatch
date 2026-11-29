@@ -267,8 +267,8 @@ class SimClockCSBQCVED(CSBQCVED):
         while any accepted identifier is still unregistered, and
         run() breaks the drain cycle on False. The outstanding
         set is stateful across cycles: a CSWait dispatched in
-        one cycle keeps the gate closed in the next until it
-        registers. (A rejected CSWait does not gate, here or in
+        one cycle keeps the gate closed in the next until it is
+        waiting on its semaphore. (A rejected CSWait does not gate, here or in
         the base.)
 
         CSReleases, which the base leaves to the drain, are
@@ -281,8 +281,13 @@ class SimClockCSBQCVED(CSBQCVED):
         _, accepted_ids, _ = super()._dispatch_cs_waits(blackboard)
 
         self._cs_outstanding |= accepted_ids
-        with blackboard["volatile"]["cs_cv_l"]:
-            self._cs_outstanding -= blackboard["volatile"]["cs_set"]
+        volatile = blackboard["volatile"]
+        with volatile["cs_cv_l"]:
+            # outstanding until waiting on its semaphore (cs_pending);
+            # never judged by cs_set, which cleanup empties
+            self._cs_outstanding = {
+                i for i in self._cs_outstanding
+                if volatile["cs_pending"].get(i, 0) > 0}
         if len(self._cs_outstanding) > 0:
             self.internal_log(
                 "SimClockCSBQCVED: CS gate closed, awaiting {}".format(

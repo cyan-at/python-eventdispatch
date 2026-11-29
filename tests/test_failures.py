@@ -354,3 +354,124 @@ def test_cancel_racing_completion_writes_one_record(monkeypatch):
     assert [r["outcome"] for r in records] == ["DONE"]
     assert t.is_alive()
     stop(bb, t)
+
+
+# -- CS registration: the gate, late joiners -----------------------------
+from eventdispatch.composite_semaphore import CSBQCVED, CSRelease, CSWait
+
+
+class SlowHookCSWait(CSWait):
+    """prior_cb runs between CSWait's registration and its acquire()."""
+    def prior_cb(self, args):
+        time.sleep(0.2)
+
+
+def start_cs(cls=CSBQCVED, cswait=CSWait):
+    bb, ed, t = start(cls)
+    bb["CSWait"] = cswait
+    bb["CSRelease"] = CSRelease
+    return bb, ed, t
+
+
+def test_gate_opens_only_once_the_wait_is_waiting():
+    # 7b: a CSRelease in the same batch must find the CSWait waiting
+    bb, ed, t = start_cs(cswait=SlowHookCSWait)
+    put(bb, ["CSWait", "a", "r1", "Log", "x"], ["CSRelease", "a", 0, 0])
+    assert wait_for(lambda: bb["out"] == ["x"])
+    stop(bb, t)
+
+
+class LatchedCleanupCSWait(CSWait):
+    """r1's cleanup waits for a latch: holds the round-fired-but-not-
+    yet-cleaned-up window open."""
+    def cleanup(self):
+        if getattr(self, "instance", None) == "r1":
+            self.blackboard["latch"].wait(5)
+        super().cleanup()
+
+
+def test_late_joiner_stays_reachable():
+    # 6: a CSWait joining after a round fired, before the earlier
+    # waiter's cleanup, must still be released by the next round
+    bb, ed, t = start_cs(cswait=LatchedCleanupCSWait)
+    bb["latch"] = threading.Event()
+    put(bb, ["CSWait", "a", "r1", "Log", "x"])
+    assert wait_for(lambda: "a" in bb["volatile"]["cs_registry"])
+    put(bb, ["CSRelease", "a", 0, 0])          # round 1: releases r1
+    time.sleep(0.2)                            # r1 now held in cleanup
+    put(bb, ["CSWait", "a", "r2", "Log", "y"]) # joins the same semaphore
+    assert wait_for(lambda: "r2" in bb["volatile"]["cs_registry"]["a"].semaphores)
+    bb["latch"].set()                          # r1 cleans up
+    assert wait_for(lambda: "x" in bb["out"])
+    put(bb, ["CSRelease", "a", 0, 0])          # round 2: must reach r2
+    assert wait_for(lambda: "y" in bb["out"])
+    stop(bb, t)
+
+
+class SlowForThread:
+    """A lock that makes one thread (the dispatch's) wait before each
+    acquire: holds open the window between a CSWait registering and
+    the gate looking. Everyone else acquires at full speed."""
+    def __init__(self, slow_thread, delay=0.3):
+        self._lock = threading.Lock()
+        self.slow_thread, self.delay = slow_thread, delay
+
+    def acquire(self, blocking=True, timeout=-1):
+        if threading.current_thread() is self.slow_thread:
+            time.sleep(self.delay)
+        return self._lock.acquire(blocking, timeout)
+
+    def release(self):
+        self._lock.release()
+
+    def __enter__(self):
+        self.acquire()
+        return self
+
+    def __exit__(self, *exc):
+        self.release()
+
+
+def slow_gate(bb, t):
+    """swap in a CS lock + cv that slow down the dispatch thread `t`"""
+    lock = SlowForThread(t)
+    bb["volatile"]["cs_cv_l"] = lock
+    bb["volatile"]["cs_cv"] = threading.Condition(lock)
+
+
+def _release_when_waiting(bb, left, right):
+    """an outside actor: release `left` as soon as `right` is waiting"""
+    def run():
+        deadline = time.monotonic() + 5
+        while time.monotonic() < deadline:
+            cs = bb["volatile"]["cs_registry"].get(left)
+            if cs is not None and right in cs.semaphores:
+                cs.release(left, 1)
+                return
+            time.sleep(0.005)
+    th = threading.Thread(target=run, daemon=True)
+    th.start()
+    return th
+
+
+def test_gate_does_not_miss_a_wait_that_finished_fast():
+    # 7a: the CSWait registers, its round completes and it cleans up
+    # before the gate looks; the gate must still open
+    bb, ed, t = start_cs()
+    slow_gate(bb, t)
+    _release_when_waiting(bb, "a", "r1")
+    put(bb, ["CSWait", "a", "r1", "Log", "x"], ["Log", "z"])
+    assert wait_for(lambda: sorted(bb["out"]) == ["x", "z"])
+    stop(bb, t)
+
+
+def test_sim_gate_does_not_miss_a_wait_that_finished_fast():
+    bb, ed, t = start_cs(SimClockCSBQCVED)
+    slow_gate(bb, t)
+    _release_when_waiting(bb, "a", "r1")
+    put(bb, ["CSWait", "a", "r1", "SimLog", "x", 1], ["SimLog", "z", 2])
+    # the release comes from outside the sim, so x's time depends on
+    # when it lands; what matters is that the gate opens and both run
+    assert wait_for(lambda: sorted(o[0] for o in bb["out"]) == ["x", "z"])
+    assert ed._cs_outstanding == set()
+    stop(bb, t)

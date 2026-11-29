@@ -42,6 +42,18 @@ python-eventdispatch (0.3.2) trixie; urgency=medium
   cancel atomic; a cancel between the driver's heap pop and map pop
   used to raise KeyError and kill the driver. The recording sim no
   longer writes a PREEMPTED record for an event that then fires.
+  Fix: the CS gate opens only once each CSWait is waiting on its
+  semaphore (CompositeSemaphore.acquire(on_registered=...)); it used
+  to open on registration, and a CSRelease in the same batch could
+  complete the round before the CSWait acquired. The gate counts
+  pending CSWaits (volatile cs_pending) instead of reading cs_set,
+  which cleanup empties: a CSWait that finished before the gate
+  looked no longer blocks it forever.
+  Fix: a CompositeSemaphore counts the CSWaits using it; only the last
+  one's cleanup removes the registration, so a CSWait that joined
+  after a round fired stays reachable.
+  Fix: CompositeSemaphore.acquire blocks on its own semaphore instead
+  of looking it up again (a completing round may have swapped it out).
 
  -- Charlie Yan <cyanatg@gmail.com>  Sun, 29 Nov 2026 02:40:00 +0000
 
