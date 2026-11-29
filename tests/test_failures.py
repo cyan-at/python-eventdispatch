@@ -303,3 +303,54 @@ def test_released_right_may_acquire_again():
         th.join(2)
         assert not th.is_alive() and shared["status"] == status
     assert cs.semaphores == {}           # released rights are forgotten
+
+
+# -- sim: cancel from another thread vs the driver -----------------------
+def _cancel_right_after_heappop(monkeypatch, get_ed, target_id):
+    """Make the sim driver's heappop trigger a cancel(target_id) from
+    another thread, at exactly the point where the driver has popped
+    the event from the heap but not yet taken it from the map."""
+    import heapq
+    import eventdispatch.sim as simmod
+
+    class HeapShim:
+        heappush = staticmethod(heapq.heappush)
+
+        @staticmethod
+        def heappop(heap):
+            item = heapq.heappop(heap)
+            if item[2] == target_id:
+                th = threading.Thread(
+                    target=lambda: get_ed().cancel(target_id), daemon=True)
+                th.start()
+                th.join(0.3)   # unfixed: cancel runs now; fixed: it waits
+            return item
+
+    monkeypatch.setattr(simmod, "heapq", HeapShim)
+
+
+def test_cancel_from_another_thread_does_not_kill_sim_driver(monkeypatch):
+    holder = {}
+    _cancel_right_after_heappop(monkeypatch, lambda: holder["ed"], 0)
+    bb, ed, t = start(SimClockCSBQCVED)
+    holder["ed"] = ed
+    put(bb, ["SimLog", "a", 1])
+    assert wait_for(lambda: bb["out"] == [("a", 1)])  # it had been taken: it fires
+    put(bb, ["SimLog", "b", 1])
+    assert wait_for(lambda: ("b", 2) in bb["out"])
+    assert t.is_alive()
+    stop(bb, t)
+
+
+def test_cancel_racing_completion_writes_one_record(monkeypatch):
+    holder = {}
+    _cancel_right_after_heappop(monkeypatch, lambda: holder["ed"], 0)
+    bb, ed, t = start(SimClockRecordingDispatch)
+    holder["ed"] = ed
+    put(bb, ["RecOk", "a"])
+    assert wait_for(lambda: len(bb[RECORDINGS_KEY].snapshot()) >= 1)
+    time.sleep(0.5)                       # let a late cancel land
+    records = bb[RECORDINGS_KEY].snapshot()
+    assert [r["outcome"] for r in records] == ["DONE"]
+    assert t.is_alive()
+    stop(bb, t)

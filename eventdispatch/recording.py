@@ -369,11 +369,13 @@ class SimClockRecordingDispatch(RecordingMixin, SimClockCSBQCVED):
     def cancel(self, event_id):
         """Preempt a pending event: it never runs. A recording
         event gets its PREEMPTED record now."""
-        entry = self._pending_map.get(event_id)
+        # take it first, atomically: if the driver has already taken
+        # it to fire, this is a no-op and no PREEMPTED record is
+        # written for an event that completes
+        entry = self._take_pending(event_id)
         if entry is not None and isinstance(entry[0], RecordingEvent):
             event, dispatch_args = entry
             self._record_preempted(event, dispatch_args)
-        super(SimClockRecordingDispatch, self).cancel(event_id)
 
 
 class WallClockRecordingDispatch(RecordingMixin, CSBQCVED):

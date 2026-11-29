@@ -74,6 +74,7 @@ from __future__ import annotations
 
 import heapq
 import itertools
+import threading
 
 from eventdispatch.common1 import ClockedEvent, bcolors, wrap_with_prints
 from eventdispatch.composite_semaphore import CSBQCVED, CSRelease, CSWait
@@ -130,6 +131,11 @@ class SimClockCSBQCVED(CSBQCVED):
         self._seq = itertools.count()
         self._cancelled = set()
         self._cs_outstanding = set()  # CSWait ids dispatched, unregistered
+        # guards _pending, _pending_map and _cancelled: the driver
+        # schedules and fires, and cancel() may come from any thread.
+        # Never held while an event's dispatch, finish or
+        # run_outcome runs.
+        self._sched_lock = threading.Lock()
 
     # -- the dispatch seam -------------------------------------------
     def do_dispatch(self, blackboard, serialized_class_args):
@@ -161,10 +167,11 @@ class SimClockCSBQCVED(CSBQCVED):
                     "duration >= 0, got {!r}".format(duration))
             event.started_at = self.now
             event.quoted_duration = duration
-            heapq.heappush(self._pending, [
-                self.now + duration,
-                next(self._seq), event.get_id()])
-            self._pending_map[event.get_id()] = (event, dispatch_args)
+            with self._sched_lock:
+                heapq.heappush(self._pending, [
+                    self.now + duration,
+                    next(self._seq), event.get_id()])
+                self._pending_map[event.get_id()] = (event, dispatch_args)
         except Exception as e:
             self.internal_log(self.ed_id
                 + " SimClockCSBQCVED: failed dispatch %s, exception %s" % (
@@ -191,13 +198,23 @@ class SimClockCSBQCVED(CSBQCVED):
         of the event id). Returns the completed event's id, or None
         when nothing live is pending.
         """
-        while self._pending:
-            complete_at, _, event_id = heapq.heappop(self._pending)
-            if event_id in self._cancelled:
-                self._cancelled.discard(event_id)
+        while True:
+            # take the next live completion as one step under the
+            # lock, so a cancel() from another thread lands either
+            # before it (the event is cancelled) or after (it fires)
+            with self._sched_lock:
+                if not self._pending:
+                    return None
+                complete_at, _, event_id = heapq.heappop(self._pending)
+                if event_id in self._cancelled:
+                    self._cancelled.discard(event_id)
+                    entry = None
+                else:
+                    entry = self._pending_map.pop(event_id)
+            if entry is None:
                 self.release_event_id(event_id)
                 continue
-            event, dispatch_args = self._pending_map.pop(event_id)
+            event, dispatch_args = entry
             self.step_world(self.now, complete_at)
             self.now = complete_at
             bb = event.blackboard
@@ -205,16 +222,25 @@ class SimClockCSBQCVED(CSBQCVED):
                 bb["sim"].t = self.now
             self.dispatch_finish(event, *dispatch_args)
             return event_id
-        return None
+
+    def _take_pending(self, event_id):
+        """Atomically remove a pending event and mark it cancelled.
+        Returns its (event, dispatch_args), or None when the id is
+        not pending (already fired, already cancelled, never used)."""
+        with self._sched_lock:
+            entry = self._pending_map.pop(event_id, None)
+            if entry is not None:
+                self._cancelled.add(event_id)
+            return entry
 
     def cancel(self, event_id):
         """Preempt a pending event. It never reaches finish().
+        Safe to call from any thread.
 
         An id that is not pending (already finished, already
         cancelled, or never used) is a no-op: remembering it would
         cancel the next event to reuse the id once ids wrap."""
-        if self._pending_map.pop(event_id, None) is not None:
-            self._cancelled.add(event_id)
+        self._take_pending(event_id)
 
     @property
     def has_pending(self) -> bool:
@@ -226,10 +252,9 @@ class SimClockCSBQCVED(CSBQCVED):
 
     def time_to_next(self):
         """Simulated time until the next live completion, or None."""
-        for complete_at, _, event_id in sorted(self._pending):
-            if event_id not in self._cancelled:
-                return complete_at - self.now
-        return None
+        with self._sched_lock:
+            live = [c for c, _, i in self._pending if i not in self._cancelled]
+        return (min(live) - self.now) if live else None
 
     # -- the CS gate (replaces CSBQCVED.prior_cb's blocking wait) -----
     def prior_cb(self, blackboard):
