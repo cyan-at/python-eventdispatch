@@ -208,9 +208,13 @@ class SimClockCSBQCVED(CSBQCVED):
         return None
 
     def cancel(self, event_id):
-        """Preempt a pending event. It never reaches finish()."""
-        self._cancelled.add(event_id)
-        self._pending_map.pop(event_id, None)
+        """Preempt a pending event. It never reaches finish().
+
+        An id that is not pending (already finished, already
+        cancelled, or never used) is a no-op: remembering it would
+        cancel the next event to reuse the id once ids wrap."""
+        if self._pending_map.pop(event_id, None) is not None:
+            self._cancelled.add(event_id)
 
     @property
     def has_pending(self) -> bool:

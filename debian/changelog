@@ -20,6 +20,12 @@ python-eventdispatch (0.3.2) trixie; urgency=medium
   drain() and after_drain(); prior_cb may return False to close the
   CS gate for a cycle. SimClockCSBQCVED overrides the hooks instead
   of rewriting run().
+  Fix: a failed dispatch still releases its event (it left the thread
+  registry and its id never; finish is still skipped). A failing
+  finish, or run_outcome on either recording clock, is logged and no
+  longer kills the sim driver or skips the id release.
+  Fix: SimClockCSBQCVED.cancel of an id that is not pending is a
+  no-op; it used to cancel the next event to reuse the id.
 
  -- Charlie Yan <cyanatg@gmail.com>  Sun, 29 Nov 2026 02:40:00 +0000
 

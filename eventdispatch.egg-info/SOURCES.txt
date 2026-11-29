@@ -19,4 +19,5 @@ eventdispatch.egg-info/dependency_links.txt
 eventdispatch.egg-info/entry_points.txt
 eventdispatch.egg-info/requires.txt
 eventdispatch.egg-info/top_level.txt
+tests/test_failures.py
 tests/test_recording.py
