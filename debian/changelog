@@ -7,6 +7,12 @@ python-eventdispatch (0.3.2) trixie; urgency=medium
   Fix: CSWait and CSBQCVED hold both cs_registry_l and cs_cv_l when
   they check and update the CS registry ("with a and b" held only b).
   SimClockCSBQCVED reads cs_set under cs_cv_l.
+  CSWaits never overlap: the CS gate also rejects a CSWait whose
+  lefts overlap an earlier CSWait's in the same batch. Overlap
+  checks are one hash lookup per left (no registry copy), and both
+  CS locks are taken once per batch.
+  Fix: an empty queue item on a CS dispatch is skipped instead of
+  raising inside the drain.
 
  -- Charlie Yan <cyanatg@gmail.com>  Sun, 29 Nov 2026 02:40:00 +0000
 

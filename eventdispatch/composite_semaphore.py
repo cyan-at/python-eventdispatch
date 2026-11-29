@@ -533,35 +533,43 @@ class CSBQCVED(BlackboardQueueCVED):
         accepted_ids = set()
         expected_cs_ids = set()
         non_cs_instances = []
-        for instance in blackboard[self.queue_name]:
-            if instance[0] in ["CSWait"]: # CSRelease, we only demand open-the-mouth on CSWait, CSRelease we don't care
+
+        # CSWaits must not overlap: two CSWaits share a left only if
+        # they have exactly the same lefts (then the later one joins
+        # the earlier one's semaphore). A CSWait is rejected if any
+        # of its lefts is held by a live CSWait (cs_registry) or by
+        # an earlier CSWait in this batch (claimed). Every check is
+        # a hash lookup per left, so a batch costs its total number
+        # of lefts, whatever the registry's size.
+        claimed = set()      # lefts of CSWaits accepted in this batch
+        batch_ids = set()    # their identifiers
+        volatile = blackboard["volatile"]
+        with volatile["cs_registry_l"], volatile["cs_cv_l"]:
+            registry = volatile["cs_registry"]
+            cs_set = volatile["cs_set"]
+            for instance in blackboard[self.queue_name]:
+                if len(instance) == 0 or instance[0] != "CSWait":
+                    non_cs_instances.append(instance)
+                    continue
+
                 ids, identifier = CSWait.parse_lefts(instance[1])
+                if identifier in cs_set or identifier in batch_ids:
+                    pass  # exactly the same lefts: joins
+                elif any(l in registry or l in claimed for l in ids):
+                    self.internal_log(
+                        "left overlap caught, rejecting CSWait {}".format(
+                            identifier))
+                    continue
+                else:
+                    claimed.update(ids)
+                    batch_ids.add(identifier)
 
-                # reject overlap at the dispatch level
-                # instead of in event
-                with blackboard["volatile"]["cs_registry_l"], blackboard["volatile"]["cs_cv_l"]:
-                    if identifier in blackboard["volatile"]["cs_set"]:
-                        cs_instances.append(instance)
-                        accepted_ids.add(identifier)
-                        expected_cs_ids.add(identifier)
-                    elif len(set.intersection(
-                        set(blackboard["volatile"]["cs_registry"].keys()),
-                        ids)) > 0:
-                        self.internal_log("left overlap caught, rejecting CSWait attempt")
-                    else:
-                        cs_instances.append(instance)
-                        accepted_ids.add(identifier)
-                        expected_cs_ids.add(identifier)
-
-                # we use the 'identifier' in cs_set because
-                # for now, CSWaits must be non-overlapping
-                # as in, 2 CSWaits will never share any lefts
-                # and, you can only dispatch a CSWaits of *exactly* the same lefts
                 # a rejected CSWait is never dispatched, so it never
-                # registers: it must not be expected, or the
+                # registers: only accepted ones are expected, or the
                 # blocking prior_cb would wait for it forever
-            else:
-                non_cs_instances.append(instance)
+                cs_instances.append(instance)
+                accepted_ids.add(identifier)
+                expected_cs_ids.add(identifier)
 
         blackboard[self.queue_name] = non_cs_instances
 
