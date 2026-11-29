@@ -7,7 +7,7 @@ dependencies = [
     "argparse"
 ]
 name = "eventdispatch"
-version = "0.3.1"
+version = "0.3.2"
 authors = [{name = "Charlie Yan", email = "cyanatg@gmail.com"}]
 dynamic = ["scripts"]
 description = "Event Dispatch: discrete time synchronization"

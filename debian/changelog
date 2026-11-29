@@ -1,3 +1,15 @@
+python-eventdispatch (0.3.2) trixie; urgency=medium
+
+  Fix: a CSWait rejected for overlapping a live CSWait no longer
+  blocks the drain. CSBQCVED.prior_cb counted rejected waits among
+  the identifiers it waits for; when a batch held an accepted and a
+  rejected CSWait, the drain blocked forever.
+  Fix: CSWait and CSBQCVED hold both cs_registry_l and cs_cv_l when
+  they check and update the CS registry ("with a and b" held only b).
+  SimClockCSBQCVED reads cs_set under cs_cv_l.
+
+ -- Charlie Yan <cyanatg@gmail.com>  Sun, 29 Nov 2026 02:40:00 +0000
+
 python-eventdispatch (0.3.1) trixie; urgency=medium
 
   Breaking: the learning module is renamed recording.

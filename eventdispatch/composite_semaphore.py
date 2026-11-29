@@ -322,7 +322,7 @@ class CSWait(CommonEvent):
         # self.exception = False
 
         # must be unique
-        with self.blackboard["volatile"]["cs_registry_l"] and self.blackboard["volatile"]["cs_cv_l"]:
+        with self.blackboard["volatile"]["cs_registry_l"], self.blackboard["volatile"]["cs_cv_l"]:
             if identifier in self.blackboard["volatile"]["cs_set"]: # implicit no-overlap (black/white matching TODO?)
                 self.internal_log("cs exists")
                 # self.mutable_shared["status"] = -1
@@ -380,7 +380,7 @@ class CSWait(CommonEvent):
     def cleanup(self):
         '''remove this wait's semaphore + identifier from the registry'''
         self.internal_log("cleaning up {}".format(self.ls))
-        with self.blackboard["volatile"]["cs_registry_l"] and self.blackboard["volatile"]["cs_cv_l"]:
+        with self.blackboard["volatile"]["cs_registry_l"], self.blackboard["volatile"]["cs_cv_l"]:
             for l in self.ls:
                 if l in self.blackboard["volatile"]["cs_registry"]:
                     cs = self.blackboard["volatile"]["cs_registry"].pop(l)
@@ -525,8 +525,9 @@ class CSBQCVED(BlackboardQueueCVED):
         queue is left in place.
 
         Returns (cs_instances, accepted_ids, expected_ids):
-        expected includes rejected waits' identifiers (the
-        blocking prior_cb waits on it); accepted excludes them.
+        the identifiers the blocking prior_cb waits on. Rejected
+        waits are in neither set (they never register); expected
+        equals accepted, and is kept for compatibility.
         '''
         cs_instances = []
         accepted_ids = set()
@@ -538,10 +539,11 @@ class CSBQCVED(BlackboardQueueCVED):
 
                 # reject overlap at the dispatch level
                 # instead of in event
-                with blackboard["volatile"]["cs_registry_l"] and blackboard["volatile"]["cs_cv_l"]:
+                with blackboard["volatile"]["cs_registry_l"], blackboard["volatile"]["cs_cv_l"]:
                     if identifier in blackboard["volatile"]["cs_set"]:
                         cs_instances.append(instance)
                         accepted_ids.add(identifier)
+                        expected_cs_ids.add(identifier)
                     elif len(set.intersection(
                         set(blackboard["volatile"]["cs_registry"].keys()),
                         ids)) > 0:
@@ -549,12 +551,15 @@ class CSBQCVED(BlackboardQueueCVED):
                     else:
                         cs_instances.append(instance)
                         accepted_ids.add(identifier)
+                        expected_cs_ids.add(identifier)
 
                 # we use the 'identifier' in cs_set because
                 # for now, CSWaits must be non-overlapping
                 # as in, 2 CSWaits will never share any lefts
                 # and, you can only dispatch a CSWaits of *exactly* the same lefts
-                expected_cs_ids.update([identifier])
+                # a rejected CSWait is never dispatched, so it never
+                # registers: it must not be expected, or the
+                # blocking prior_cb would wait for it forever
             else:
                 non_cs_instances.append(instance)
 
