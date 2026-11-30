@@ -32,5 +32,5 @@ keywords = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/cyan-at/python-eventdispatch"
-Issues = "https://github.com/cyan-at/python-eventdispatch/issues"
+Homepage = "https://github.com/pontlabsai/python-eventdispatch"
+Issues = "https://github.com/pontlabsai/python-eventdispatch/issues"

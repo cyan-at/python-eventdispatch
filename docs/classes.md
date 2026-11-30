@@ -153,7 +153,7 @@ This lives outside the `core` in `common1`, but provides a component you can add
 4. Stand up their `run` targets as threads, stand up your `Actor`s
 5. Best practice (thread hygiene): on program shutdown, notify the `BlackboardQueueCVED` cvs and join their `run` threads
 
-Please see <a href="https://github.com/cyan-at/python-eventdispatch/blob/main/eventdispatch/example_core.py" target="_blank">example_core</a> program for reference
+Please see <a href="https://github.com/pontlabsai/python-eventdispatch/blob/main/eventdispatch/example_core.py" target="_blank">example_core</a> program for reference
 
 ```python
 class BlackboardQueueCVED(EventDispatch):
@@ -232,7 +232,7 @@ While a n-semaphore doesn't maintain distinction of what 'release's it, this cla
 
 In addition, this class supports *multiple simultaneous* Events `acquire`ing it. And when they can finally acquire, they have metadata in `mutable_shared` in case that acquire was unblocked from various left activity (success, failure, timeout, etc.)
 
-Please see <a href="https://github.com/cyan-at/python-eventdispatch/blob/main/eventdispatch/composite_semaphore.py" target="_blank">composite_semaphore</a> program for reference
+Please see <a href="https://github.com/pontlabsai/python-eventdispatch/blob/main/eventdispatch/composite_semaphore.py" target="_blank">composite_semaphore</a> program for reference
 
 ```python
 class CompositeSemaphore(object):

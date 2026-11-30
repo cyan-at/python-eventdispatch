@@ -1,4 +1,4 @@
-# [python-eventdispatch](https://github.com/cyan-at/python-eventdispatch)
+# [python-eventdispatch](https://github.com/pontlabsai/python-eventdispatch)
 
 **eventdispatch** is a Python package for solving the *discrete time synchronization problem* in any computer system. It consists of:
 
@@ -32,10 +32,10 @@
 
 Example programs, runnable after installing:
 
-1. <a href="https://github.com/cyan-at/python-eventdispatch/blob/main/eventdispatch/example_core.py" target="_blank">example_core</a>, the core mechanism on a BlackboardQueueCVED: `eventdispatch_example_core`
-2. <a href="https://github.com/cyan-at/python-eventdispatch/blob/main/eventdispatch/example_cs.py" target="_blank">example_cs</a>, the CSWait / CSRelease mechanism on a CSBQCVED: `eventdispatch_example_cs`
-3. <a href="https://github.com/cyan-at/python-eventdispatch/blob/main/eventdispatch/composite_semaphore.py" target="_blank">cs_main</a>, the CompositeSemaphore produce / consume demo: `eventdispatch_cs_main`
-4. <a href="https://github.com/cyan-at/python-eventdispatch/blob/main/eventdispatch/example_sim_mujoco.py" target="_blank">example_sim_mujoco</a>, SimClockCSBQCVED stood up against MuJoCo: `eventdispatch_example_sim_mujoco` (requires `mujoco`)
+1. <a href="https://github.com/pontlabsai/python-eventdispatch/blob/main/eventdispatch/example_core.py" target="_blank">example_core</a>, the core mechanism on a BlackboardQueueCVED: `eventdispatch_example_core`
+2. <a href="https://github.com/pontlabsai/python-eventdispatch/blob/main/eventdispatch/example_cs.py" target="_blank">example_cs</a>, the CSWait / CSRelease mechanism on a CSBQCVED: `eventdispatch_example_cs`
+3. <a href="https://github.com/pontlabsai/python-eventdispatch/blob/main/eventdispatch/composite_semaphore.py" target="_blank">cs_main</a>, the CompositeSemaphore produce / consume demo: `eventdispatch_cs_main`
+4. <a href="https://github.com/pontlabsai/python-eventdispatch/blob/main/eventdispatch/example_sim_mujoco.py" target="_blank">example_sim_mujoco</a>, SimClockCSBQCVED stood up against MuJoCo: `eventdispatch_example_sim_mujoco` (requires `mujoco`)
 
 ---
 

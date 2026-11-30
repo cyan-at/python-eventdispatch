@@ -4,7 +4,7 @@ setup(
     name='eventdispatch',
     version='0.3.2',
     description='Event Dispatch, a discrete time synchronizer',
-    url='http://github.com/cyan-at/python-eventdispatch',
+    url='http://github.com/pontlabsai/python-eventdispatch',
     author='Charlie Yan',
     author_email='cyanatg@gmail.com',
     license='Apache-2.0',

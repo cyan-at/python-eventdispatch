@@ -26,9 +26,9 @@
 
 ## Example Use Cases
 
-1. See <a href="https://github.com/cyan-at/python-eventdispatch/blob/main/eventdispatch/example_core.py" target="_blank">example_core</a>
-1. See <a href="https://github.com/cyan-at/python-eventdispatch/blob/main/eventdispatch/example_cs.py" target="_blank">example_cs</a>
-1. See <a href="https://github.com/cyan-at/python-eventdispatch/blob/main/eventdispatch/example_sim_mujoco.py" target="_blank">example_sim_mujoco</a>
+1. See <a href="https://github.com/pontlabsai/python-eventdispatch/blob/main/eventdispatch/example_core.py" target="_blank">example_core</a>
+1. See <a href="https://github.com/pontlabsai/python-eventdispatch/blob/main/eventdispatch/example_cs.py" target="_blank">example_cs</a>
+1. See <a href="https://github.com/pontlabsai/python-eventdispatch/blob/main/eventdispatch/example_sim_mujoco.py" target="_blank">example_sim_mujoco</a>
 
 ---
 **LEMMA**
