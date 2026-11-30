@@ -2,7 +2,7 @@ Metadata-Version: 2.4
 Name: eventdispatch
 Version: 0.3.2
 Summary: Event Dispatch: discrete time synchronization
-Home-page: http://github.com/cyan-at/python-eventdispatch
+Home-page: http://github.com/pontlabsai/python-eventdispatch
 Author: Charlie Yan
 Author-email: Charlie Yan <cyanatg@gmail.com>
 License: 
@@ -207,8 +207,8 @@ License:
            WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
            See the License for the specific language governing permissions and
            limitations under the License.
-Project-URL: Homepage, https://github.com/cyan-at/python-eventdispatch
-Project-URL: Issues, https://github.com/cyan-at/python-eventdispatch/issues
+Project-URL: Homepage, https://github.com/pontlabsai/python-eventdispatch
+Project-URL: Issues, https://github.com/pontlabsai/python-eventdispatch/issues
 Keywords: threading,eventdispatch,event,dispatch,concurrency,synchronization,robotics,behaviour,behavior,behaviortree
 Classifier: Programming Language :: Python :: 3
 Classifier: Operating System :: POSIX :: Linux
@@ -221,7 +221,7 @@ Dynamic: author
 Dynamic: home-page
 Dynamic: license-file
 
-# <a href="https://github.com/cyan-at/python-eventdispatch" target="_blank">python-eventdispatch</a>
+# <a href="https://github.com/pontlabsai/python-eventdispatch" target="_blank">python-eventdispatch</a>
 Event Dispatch: discrete time synchronization, Markov control
 
 ## Documentation
