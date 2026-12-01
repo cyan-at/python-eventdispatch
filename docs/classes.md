@@ -1,5 +1,27 @@
 # Classes
 
+## The trunk
+
+The dispatch classes form one chain. Each adds one capability, and each
+is a public base: build your own dispatch by subclassing the level that
+has what you need and overriding its hooks, never by rewriting `run()`.
+
+| Class | Extends | Adds |
+|---|---|---|
+| `EventDispatch` | | dispatch / finish, event ids, the dispatch switch |
+| `BlackboardQueueCVED` | `EventDispatch` | the blackboard queue and the drain loop |
+| `CSBQCVED` | `BlackboardQueueCVED` | CSWait / CSRelease and the CS gate |
+| `SimClockCSBQCVED` | `CSBQCVED` | the simulated clock |
+| `SimClockRecordingDispatch` | `SimClockCSBQCVED` | records, on the sim clock |
+| `WallClockRecordingDispatch` | `CSBQCVED` | records, on the wall clock |
+
+Each cycle of `run()` calls: `idle()` (wait while true), `prior_cb()`
+(returning `False` closes the gate for this cycle), then `drain()`
+(each item through `do_dispatch()`) and `post_cb()` if the gate is
+open, then `after_drain(gate_open)`. The sim clock adds `step_world()`.
+Every other language's eventdispatch has the same levels under the same
+names ([spec: trunk](https://github.com/pontlabsai/eventdispatch-spec/blob/main/spec/trunk.md)).
+
 ## Actors
 
 'Actors' is a generic term for system threads/processes/components performing *continuous-time* activities. Components with some internal 'while' loop, some physical transducer, or UI process.

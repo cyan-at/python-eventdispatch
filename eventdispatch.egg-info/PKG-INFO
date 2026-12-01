@@ -1,6 +1,6 @@
 Metadata-Version: 2.4
 Name: eventdispatch
-Version: 0.3.3
+Version: 0.4.0
 Summary: Event Dispatch: discrete time synchronization
 Home-page: http://github.com/pontlabsai/python-eventdispatch
 Author: Charlie Yan

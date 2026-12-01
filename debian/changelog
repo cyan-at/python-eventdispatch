@@ -1,3 +1,13 @@
+python-eventdispatch (0.4.0) trixie; urgency=medium
+
+  Implements eventdispatch spec 0.4: the trunk. The dispatch classes
+  (EventDispatch, BlackboardQueueCVED, CSBQCVED, SimClockCSBQCVED,
+  SimClockRecordingDispatch, WallClockRecordingDispatch) are the
+  spec's named levels, each a public base extended through hooks.
+  No behavior change: 0.3.3 already passes every spec 0.4 scenario.
+
+ -- Charlie Yan <cyanatg@gmail.com>  Tue, 01 Dec 2026 22:00:00 +0000
+
 python-eventdispatch (0.3.2) trixie; urgency=medium
 
   Fix: a CSWait rejected for overlapping a live CSWait no longer
